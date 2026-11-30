@@ -13,12 +13,17 @@ export const P12_MESSAGES = Object.freeze({
   INVALID_START: 'Invalid input: enter a valid start time',
   INVALID_DURATION: 'Invalid input: duration must be between 1 and 120 minutes',
   IN_THE_PAST: 'Invalid input: start time must be in the future',
+  INVALID_STATUS: 'Invalid input: room status must be available or blocked',
 });
 
-const result = (status, reason) => ({ status, reason, message: P12_MESSAGES[reason] });
+// Review fix F4: a reason without its own text (e.g. INVALID_INPUT from the rule engine) never yields an empty message.
+const FALLBACK_MESSAGE = 'Unavailable: could not check this request';
+const result = (status, reason) => ({ status, reason, message: P12_MESSAGES[reason] ?? FALLBACK_MESSAGE });
+const ROOM_STATUSES = ['available', 'blocked'];
 
 /** 1) Validation only (start -> duration -> future). */
-export function validateRequest({ start, duration }, now = FIXED_NOW) {
+export function validateRequest(input, now = FIXED_NOW) {
+  const { start, duration } = input ?? {}; // Review fix F1: null/undefined input gives feedback, not a crash
   if (typeof start !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(start)) return { ok: false, reason: 'INVALID_START' };
   const d = String(duration ?? '').trim();
   if (!/^\d+$/.test(d) || Number(d) < 1 || Number(d) > MAX_DURATION_MIN) return { ok: false, reason: 'INVALID_DURATION' };
@@ -31,7 +36,10 @@ export function validateRequest({ start, duration }, now = FIXED_NOW) {
 export function evaluate(input, room = ROOM_A101, now = FIXED_NOW) {
   const v = validateRequest(input, now);
   if (!v.ok) return result('INVALID', v.reason);
+  // Review fix F2: fail closed - only the two known statuses are accepted (missing = available).
+  const roomStatus = input?.roomStatus ?? 'available';
+  if (!ROOM_STATUSES.includes(roomStatus)) return result('INVALID', 'INVALID_STATUS');
   const request = { start: new Date(v.startMs).toISOString(), end: new Date(v.startMs + v.minutes * 60000).toISOString() };
-  const decision = checkAvailability(request, room.bookings, { now, blocked: Boolean(room.blocked) || input.roomStatus === 'blocked' });
+  const decision = checkAvailability(request, room.bookings, { now, blocked: Boolean(room.blocked) || roomStatus === 'blocked' });
   return decision.available ? result('AVAILABLE', 'OK') : result('UNAVAILABLE', decision.reason);
 }

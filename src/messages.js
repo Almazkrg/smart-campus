@@ -9,7 +9,13 @@ export const MESSAGES = Object.freeze({
   ROOM_BLOCKED: 'Unavailable: room is blocked',
   OVERLAP: 'Unavailable: overlaps an existing booking',
   UNKNOWN_ROOM: 'Unavailable: unknown room',
+  INVALID_INPUT: 'Unavailable: enter a valid start and end time',
 });
+
+export const EMPTY_STATE_TEXT = 'No rooms match your requirements';
+
+/** Room label for lists and dropdowns. */
+export const describeRoom = (room) => `${room.name} - ${room.capacity} seats`;
 
 /** "HH:MM" from a <input type="time"> -> ISO string on the demo day. */
 export const timeToIso = (hhmm) => `${DAY}T${hhmm}:00Z`;
@@ -17,7 +23,8 @@ export const timeToIso = (hhmm) => `${DAY}T${hhmm}:00Z`;
 /** Maps a checkAvailability() result to what the page should display. */
 export function describeResult(result) {
   return {
-    text: MESSAGES[result.reason],
-    className: result.available ? 'ok' : 'no',
+    // R2 (Practice #10): unmapped reason -> safe fallback text, never shown as available
+    text: MESSAGES[result.reason] ?? 'Unavailable: could not check this request',
+    className: result.available && result.reason in MESSAGES ? 'ok' : 'no',
   };
 }

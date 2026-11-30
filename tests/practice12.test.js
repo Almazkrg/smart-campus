@@ -57,3 +57,37 @@ describe('Practice #12 real page (practice12.html): visible message', () => {
     expect($('bookings').textContent).toBe(before);
   });
 });
+
+// ---- Assignment #06 agentic-review regression tests (findings F1-F5) -------------------------------
+describe('Assignment #06 review fixes', () => {
+  it('F1: null / undefined input gives INVALID feedback instead of throwing', () => {
+    for (const bad of [null, undefined]) {
+      expect(evaluate(bad)).toEqual({ status: 'INVALID', reason: 'INVALID_START', message: 'Invalid input: enter a valid start time' });
+    }
+  });
+  it('F2: unknown room status fails closed with feedback (no silent "Available")', () => {
+    for (const roomStatus of ['foo', 'BLOCKED', '']) {
+      const r = evaluate({ start: '15:00', duration: '60', roomStatus });
+      expect(r.status).toBe('INVALID');
+      expect(r.reason).toBe('INVALID_STATUS');
+      expect(r.message).toMatch(/room status/);
+    }
+    expect(evaluate({ start: '15:00', duration: '60' }).status).toBe('AVAILABLE'); // missing = available
+  });
+  it('F4: every result always has a non-empty message', () => {
+    const r = evaluate({ start: '15:00', duration: '60' }, undefined, 'garbage');
+    expect(typeof r.message).toBe('string');
+    expect(r.message.length).toBeGreaterThan(0);
+  });
+  it('F5 (decision): a start exactly at the clock 09:00 is accepted, same as the rule engine; 08:59 is rejected', () => {
+    expect(evaluate({ start: '09:00', duration: '30' }).status).toBe('AVAILABLE');
+    expect(evaluate({ start: '08:59', duration: '30' }).reason).toBe('IN_THE_PAST');
+  });
+  it('F3: mounting the page twice does not duplicate the bookings list', () => {
+    const html = readFileSync(resolve(process.cwd(), 'practice12.html'), 'utf8');
+    document.documentElement.innerHTML = html;
+    mountPractice12(document);
+    mountPractice12(document);
+    expect(document.querySelectorAll('#bookings li').length).toBe(ROOM_A101.bookings.length);
+  });
+});

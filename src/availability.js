@@ -14,6 +14,14 @@ export function checkAvailability(request, bookings, ctx) {
   const end = toMs(request.end);
   const now = toMs(ctx.now);
 
+  // R1 (Practice #10): fail closed on unparseable input, clock or booking rows
+  if (
+    Number.isNaN(start) || Number.isNaN(end) || Number.isNaN(now) ||
+    bookings.some((b) => Number.isNaN(toMs(b.start)) || Number.isNaN(toMs(b.end)))
+  ) {
+    return { available: false, reason: 'INVALID_INPUT' };
+  }
+
   // AC1
   if (start >= end) return { available: false, reason: 'INVALID_RANGE' };
   if (start < now) return { available: false, reason: 'IN_THE_PAST' };

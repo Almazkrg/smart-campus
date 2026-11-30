@@ -16,6 +16,8 @@ export const ROOMS = deepFreeze([
   {
     id: 'A-101',
     name: 'Room A-101',
+    capacity: 30,
+    equipment: ['projector', 'whiteboard'],
     blocked: false,
     bookings: [
       { start: at('10:00'), end: at('11:00') },
@@ -25,6 +27,8 @@ export const ROOMS = deepFreeze([
   {
     id: 'A-102',
     name: 'Room A-102',
+    capacity: 20,
+    equipment: ['whiteboard'],
     blocked: false,
     bookings: [
       { start: at('09:00'), end: at('10:30') },
@@ -34,14 +38,26 @@ export const ROOMS = deepFreeze([
   {
     id: 'B-201',
     name: 'Lecture Hall B-201',
+    capacity: 120,
+    equipment: ['microphone', 'projector', 'whiteboard'],
     blocked: false,
     bookings: [],
   },
   {
     id: 'C-301',
     name: 'Lab C-301 (maintenance)',
+    capacity: 24,
+    equipment: ['computers', 'projector'],
     blocked: true,
     bookings: [{ start: at('12:00'), end: at('13:00') }],
+  },
+  {
+    id: 'D-401',
+    name: 'Meeting Room D-401',
+    capacity: 8,
+    equipment: ['video-conference', 'whiteboard'],
+    blocked: false,
+    bookings: [{ start: at('11:00'), end: at('12:00') }],
   },
 ]);
 
